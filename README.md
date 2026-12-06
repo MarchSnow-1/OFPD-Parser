@@ -76,12 +76,12 @@ An OFPD container written by `-out` holds five sections:
 | `net_descriptors` | Raw bytes | Network protocol `FileDescriptorSet` |
 | `cfg_descriptors` | Raw bytes | Static config `FileDescriptorSet` |
 | `tables` | JSON row set | Whitelisted static tables keyed by `Table.Sheet` |
-| `texts` | JSON row set | Display name sheets (`StringItemText`, `StringScene`) |
+| `texts` | JSON row set | Localized display name sheets (`<lang>.StringItemText`, `<lang>.StringScene` for `zh-Hans`/`zh-Hant`/`en-US`/`ja-JP`/`ko-KR`, plus unprefixed default keys) |
 | `scene_assets` | JSON row set | Scene spawn points and mini-game entries (`SceneConfig`, `MiniGame`) |
 
 ## Recommended Consumer Version Compatibility Check
 
-`OFPD-Parser` shares its own release version directly with the OFPD container format version it emits (currently `1.1.0`), and records the format version, parser version, and source client asset version in the container header
+`OFPD-Parser` shares its own release version directly with the OFPD container format version it emits (currently `1.2.0`), and records the format version, parser version, and source client asset version in the container header
 
 Consumers loading an OFPD container are recommended to validate the full semantic version (`major.minor.patch`) component by component against their own build target:
 

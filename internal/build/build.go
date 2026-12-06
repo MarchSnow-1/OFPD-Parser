@@ -38,11 +38,32 @@ var protocolTables = []string{
 	"TeamGameplay", "Treasure", "TreasureBox", "Umbrella", "Weapon", "Weather",
 }
 
-// textSheets 是写入文本段的简体中文子表，只包含服务端展示名称需要的两张
+// textSheets 是写入文本段的展示名称子表，只包含服务端展示名称需要的两张
 //
-// textSheets are the Simplified Chinese sub-tables written into the text section, limited to the two the server needs for display names
+// textSheets are the display-name sub-tables written into the text section, limited to the two the server needs for display names
 var textSheets = []string{"StringItemText", "StringScene"}
 
+// textLanguageSpec 把客户端字符串表文件映射到标准 BCP-47 语言标签
+// legacy 为 true 的语种还会同步写入无前缀的旧键名，保持 1.1.x 读取端兼容
+//
+// textLanguageSpec maps a client string table file to a standard BCP-47 language tag
+// The entry marked legacy also writes unprefixed keys so 1.1.x readers remain compatible
+type textLanguageSpec struct {
+	lang     string
+	fileName string
+	legacy   bool
+}
+
+// textLanguages 是 OFPD 1.2.0 导出的多语言文本表清单
+//
+// textLanguages lists the localized string tables exported in OFPD 1.2.0
+var textLanguages = []textLanguageSpec{
+	{lang: "en-US", fileName: "String_English.bytes", legacy: true},
+	{lang: "zh-Hans", fileName: "String_Simplified.bytes"},
+	{lang: "zh-Hant", fileName: "String_Traditional.bytes"},
+	{lang: "ja-JP", fileName: "String_Japanese.bytes"},
+	{lang: "ko-KR", fileName: "String_Korea.bytes"},
+}
 // Build 从已提取的客户端数据目录生成协议数据容器字节
 // 输入是本项目 ofpd-parser 产出的 data/client 目录，输出是 OFPD 容器
 // 清单内的表缺失或描述符无法编译时返回错误，此时不返回容器
@@ -166,9 +187,11 @@ func buildTables(clientDataDir string, files *protoregistry.Files) ([]byte, erro
 	return payload, nil
 }
 
-// buildTexts 从简体中文字符串表提取服务端展示名称需要的子表
+// buildTexts 从多语言字符串表提取展示名称子表，按 <lang>.<sheet> 写入并保留无前缀默认键
+// 英文表缺失时返回错误，其余语种文件缺失时跳过不报错
 //
-// buildTexts extracts the sub-tables needed for server display names from the Simplified Chinese string table
+// buildTexts extracts display-name sub-tables from localized string tables under <lang>.<sheet> keys while keeping unprefixed default keys
+// A missing English table fails the run, while other absent language files are skipped
 func buildTexts(clientDataDir string, files *protoregistry.Files) ([]byte, error) {
 	desc, err := files.FindDescriptorByName("protocol.AllStringDatas")
 	if err != nil {
@@ -178,31 +201,39 @@ func buildTexts(clientDataDir string, files *protoregistry.Files) ([]byte, error
 	if !ok {
 		return nil, errors.New("protocol.AllStringDatas is not a message descriptor")
 	}
-	tablePath := filepath.Join(clientDataDir, "tables", "String_Simplified.bytes")
-	raw, err := os.ReadFile(tablePath)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w\nHint: run cmd/ofpd-parser to produce the extracted client data directory", tablePath, err)
-	}
-	all := dynamicpb.NewMessage(md)
-	if err := proto.Unmarshal(raw, all); err != nil {
-		return nil, fmt.Errorf("unmarshal %s: %w", tablePath, err)
-	}
-	texts := make(map[string][]map[string]any, len(textSheets))
-	for _, sheet := range textSheets {
-		sheetFd := md.Fields().ByName(protoreflect.Name(sheet))
-		if sheetFd == nil || sheetFd.Kind() != protoreflect.MessageKind {
-			return nil, fmt.Errorf("sheet %s not found in protocol.AllStringDatas", sheet)
+	texts := make(map[string][]map[string]any, len(textSheets)*(len(textLanguages)+1))
+	for _, spec := range textLanguages {
+		tablePath := filepath.Join(clientDataDir, "tables", spec.fileName)
+		raw, err := os.ReadFile(tablePath)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) && !spec.legacy {
+				continue
+			}
+			return nil, fmt.Errorf("read %s: %w\nHint: run cmd/ofpd-parser to produce the extracted client data directory", tablePath, err)
 		}
-		datasFd := sheetFd.Message().Fields().ByName("datas")
-		if datasFd == nil || !datasFd.IsList() {
-			return nil, fmt.Errorf("datas list not found in protocol.AllStringDatas.%s", sheet)
+		all := dynamicpb.NewMessage(md)
+		if err := proto.Unmarshal(raw, all); err != nil {
+			return nil, fmt.Errorf("unmarshal %s: %w", tablePath, err)
 		}
-		list := all.Get(sheetFd).Message().Get(datasFd).List()
-		sheetRows := make([]map[string]any, 0, list.Len())
-		for j := 0; j < list.Len(); j++ {
-			sheetRows = append(sheetRows, protocoldata.MessageToRow(list.Get(j).Message()))
+		for _, sheet := range textSheets {
+			sheetFd := md.Fields().ByName(protoreflect.Name(sheet))
+			if sheetFd == nil || sheetFd.Kind() != protoreflect.MessageKind {
+				return nil, fmt.Errorf("sheet %s not found in protocol.AllStringDatas", sheet)
+			}
+			datasFd := sheetFd.Message().Fields().ByName("datas")
+			if datasFd == nil || !datasFd.IsList() {
+				return nil, fmt.Errorf("datas list not found in protocol.AllStringDatas.%s", sheet)
+			}
+			list := all.Get(sheetFd).Message().Get(datasFd).List()
+			sheetRows := make([]map[string]any, 0, list.Len())
+			for j := 0; j < list.Len(); j++ {
+				sheetRows = append(sheetRows, protocoldata.MessageToRow(list.Get(j).Message()))
+			}
+			texts[spec.lang+"."+sheet] = sheetRows
+			if spec.legacy {
+				texts[sheet] = sheetRows
+			}
 		}
-		texts[sheet] = sheetRows
 	}
 	payload, err := json.Marshal(texts)
 	if err != nil {

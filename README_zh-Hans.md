@@ -76,12 +76,12 @@ Linux / macOS：
 | `net_descriptors` | 原始字节 | 网络协议 `FileDescriptorSet` |
 | `cfg_descriptors` | 原始字节 | 静态配置表 `FileDescriptorSet` |
 | `tables` | JSON 行集 | 白名单静态表, 键为 `表名.子表名` |
-| `texts` | JSON 行集 | 显示名子表(`StringItemText`、`StringScene`) |
+| `texts` | JSON 行集 | 多语言显示名子表(`zh-Hans`/`zh-Hant`/`en-US`/`ja-JP`/`ko-KR` 的 `<lang>.StringItemText` 与 `<lang>.StringScene`, 并保留无前缀默认键) |
 | `scene_assets` | JSON 行集 | 场景出生点与小游戏条目(`SceneConfig`、`MiniGame`) |
 
 ## 推荐的接入方版本兼容判断规则
 
-`OFPD-Parser` 自身的版本号直接与解析产出的 OFPD 容器格式版本一致 (当前为 `1.1.0`), 容器头部会同时记录格式版本、解析器版本与来源客户端资源版本
+`OFPD-Parser` 自身的版本号直接与解析产出的 OFPD 容器格式版本一致 (当前为 `1.2.0`), 容器头部会同时记录格式版本、解析器版本与来源客户端资源版本
 
 接入方加载 OFPD 容器时, 建议将容器头部版本按完整语义化版本 (`major.minor.patch`) 拆分并与自身目标版本逐段比对：
 
