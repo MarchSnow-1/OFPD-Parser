@@ -1,0 +1,113 @@
+name: Build Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate release notes
+        run: |
+          npx auto-changelog-plus --starting-version ${{ github.ref_name }}
+          sed -i '1,4d' CHANGELOG.md
+
+      - name: Upload changelog
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: CHANGELOG.md
+
+  build:
+    runs-on: ${{ matrix.os }}
+    needs: changelog
+    if: always() && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ===== Windows =====
+          - os: windows-latest
+            goos: windows
+            goarch: amd64
+            platform: windows-amd64
+            ext: .exe
+
+          # ===== Linux =====
+          - os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            platform: linux-amd64
+            ext: ""
+
+          - os: ubuntu-22.04
+            goos: linux
+            goarch: arm64
+            platform: linux-arm64
+            ext: ""
+
+          # ===== macOS =====
+          - os: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            platform: darwin-amd64
+            ext: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # 发布前的漏洞门禁
+      # The pre-release vulnerability gate
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+      - name: Build
+        shell: bash
+        run: |
+          export CGO_ENABLED=0
+          export GOOS=${{ matrix.goos }}
+          export GOARCH=${{ matrix.goarch }}
+          VER_NO_V="${GITHUB_REF_NAME#v}"
+
+          mkdir -p dist
+          go build \
+            -ldflags "-s -w -X main.version=${VER_NO_V}" \
+            -o "dist/OFPD-Parser-${{ github.ref_name }}-${{ matrix.platform }}${{ matrix.ext }}" \
+            ./cmd/ofpd-parser
+
+      - name: Download changelog
+        uses: actions/download-artifact@v4
+        with:
+          name: changelog
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: CHANGELOG.md
+          files: dist/OFPD-Parser-${{ github.ref_name }}-${{ matrix.platform }}${{ matrix.ext }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

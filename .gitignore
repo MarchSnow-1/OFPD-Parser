@@ -1,0 +1,16 @@
+# Local scratch
+/.dev/
+/bin/
+
+# Build output
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Generated containers stay local
+*.ofpd
+*.gz
+
+# NPM
+node_modules/

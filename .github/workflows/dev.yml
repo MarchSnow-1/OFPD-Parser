@@ -1,0 +1,108 @@
+name: Build Dev
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        env:
+          GOMEMLIMIT: 2GiB
+        run: go test -p=1 ./...
+
+  build:
+    runs-on: ${{ matrix.os }}
+    needs: test
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ===== Windows =====
+          - os: windows-latest
+            goos: windows
+            goarch: amd64
+            platform: windows-amd64
+            ext: .exe
+
+          # ===== Linux =====
+          - os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            platform: linux-amd64
+            ext: ""
+
+          - os: ubuntu-22.04
+            goos: linux
+            goarch: arm64
+            platform: linux-arm64
+            ext: ""
+
+          # ===== macOS =====
+          - os: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            platform: darwin-amd64
+            ext: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Compute version
+        id: version
+        shell: bash
+        run: |
+          RAW=$(git describe --tags --always --long 2>/dev/null || echo "")
+          if echo "$RAW" | grep -Eq '^.+-[0-9]+-g[a-f0-9]+$'; then
+            VER=$(echo "$RAW" | sed -E 's/^(.+)-([0-9]+)-(g[a-f0-9]+)$/\1-beta\2-\3/')
+          elif echo "$RAW" | grep -Eq '^[a-f0-9]+$'; then
+            VER="0.0.0-beta0-g${RAW}"
+          else
+            VER="$RAW"
+          fi
+          echo "VERSION=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Computed version: ${VER}"
+
+      - name: Build
+        shell: bash
+        run: |
+          export CGO_ENABLED=0
+          export GOOS=${{ matrix.goos }}
+          export GOARCH=${{ matrix.goarch }}
+          VER="${{ steps.version.outputs.VERSION }}"
+          VER_NO_V="${VER#v}"
+
+          mkdir -p dist
+          go build \
+            -ldflags "-s -w -X main.version=${VER_NO_V}" \
+            -o "dist/OFPD-Parser-${VER}-${{ matrix.platform }}${{ matrix.ext }}" \
+            ./cmd/ofpd-parser
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OFPD-Parser-${{ steps.version.outputs.VERSION }}-${{ matrix.platform }}
+          path: dist/OFPD-Parser-${{ steps.version.outputs.VERSION }}-${{ matrix.platform }}${{ matrix.ext }}
