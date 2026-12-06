@@ -382,19 +382,25 @@ func Encode(sourceVersion string, sections []Section) ([]byte, error) {
 	return EncodeWithProducer(sourceVersion, "", sections)
 }
 
-// EncodeWithProducer 把段集合序列化为 v2 容器，并记录生成它的提取工具版本
+// EncodeWithProducer 把段集合序列化为 OFPD 容器，并记录生成它的解析器版本
+// 当 producerVersion 是完整的三段语义化版本时，容器格式版本同样采用该版本，否则回退到 ContainerFormat
 // 同样的输入产生同样的输出
 //
-// EncodeWithProducer serializes the sections into a v2 container and records the extractor version that produced it
+// EncodeWithProducer serializes the sections into an OFPD container and records the parser version that produced it
+// When producerVersion is a full three-part semantic version, the container format version matches it; otherwise it falls back to ContainerFormat
 // The same input produces the same output
 func EncodeWithProducer(sourceVersion, producerVersion string, sections []Section) ([]byte, error) {
 	if len(sections) > 0xFFFF {
 		return nil, fmt.Errorf("protocoldata: too many sections: %d", len(sections))
 	}
+	formatVer := ContainerFormat
+	if _, err := parseFormatVersion(producerVersion); err == nil {
+		formatVer = strings.TrimPrefix(strings.TrimSpace(producerVersion), "v")
+	}
 	var buf bytes.Buffer
 	buf.WriteString(magic)
 	var fixed [8]byte
-	writeVarBytes(&buf, []byte(ContainerFormat))
+	writeVarBytes(&buf, []byte(formatVer))
 	writeVarBytes(&buf, []byte(sourceVersion))
 	writeVarBytes(&buf, []byte(producerVersion))
 	binary.LittleEndian.PutUint16(fixed[:2], uint16(len(sections)))
