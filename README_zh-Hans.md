@@ -33,11 +33,11 @@
 
 ## 项目简介
 
-`OFPD-Parser`（`cmd/ofpd-parser`）以只读方式解析本地客户端目录, 将协议描述符与静态配置表暂存到临时目录, 组装成单个 OFPD 容器后自动清理临时目录
+`OFPD-Parser`(`cmd/ofpd-parser`) 以只读方式解析本地客户端目录, 将协议描述符与静态配置表暂存到临时目录, 组装成单个 OFPD 容器后自动清理临时目录
 
 ## 前置条件
 
-- 本地客户端副本目录（内含 `launcher_Data` 与 `GameAssembly.dll`）
+- 本地客户端副本目录(内含 `launcher_Data` 与 `GameAssembly.dll`)
 - 从 [Releases](https://github.com/MarchSnow-1/OFPD-Parser/releases) 页面下载对应平台的预编译二进制文件
 
 ## 使用方法
@@ -56,8 +56,8 @@ Linux / macOS：
 ./ofpd-parser -client "/path/to/OverField" -out ./tables.ofpd
 ```
 
-- `-client`：本地客户端目录路径（提取模式必填）
-- `-out`：输出 OFPD 容器路径（默认为 `./tables.ofpd`）
+- `-client`：本地客户端目录路径(提取模式必填)
+- `-out`：输出 OFPD 容器路径(默认为 `./tables.ofpd`)
 
 ### 审阅已有容器
 
@@ -76,16 +76,16 @@ Linux / macOS：
 | `net_descriptors` | 原始字节 | 网络协议 `FileDescriptorSet` |
 | `cfg_descriptors` | 原始字节 | 静态配置表 `FileDescriptorSet` |
 | `tables` | JSON 行集 | 白名单静态表, 键为 `表名.子表名` |
-| `texts` | JSON 行集 | 显示名子表（`StringItemText`、`StringScene`） |
-| `scene_assets` | JSON 行集 | 场景出生点与小游戏条目（`SceneConfig`、`MiniGame`） |
+| `texts` | JSON 行集 | 显示名子表(`StringItemText`、`StringScene`) |
+| `scene_assets` | JSON 行集 | 场景出生点与小游戏条目(`SceneConfig`、`MiniGame`) |
 
 ## 推荐的接入方版本兼容判断规则
 
-`OFPD-Parser` 自身的版本号直接与解析产出的 OFPD 容器格式版本一致（当前为 `1.1.0`）, 容器头部会同时记录格式版本、解析器版本与来源客户端资源版本
+`OFPD-Parser` 自身的版本号直接与解析产出的 OFPD 容器格式版本一致 (当前为 `1.1.0`), 容器头部会同时记录格式版本、解析器版本与来源客户端资源版本
 
-接入方加载 OFPD 容器时, 建议将容器头部版本按完整语义化版本（`major.minor.patch`）拆分并与自身目标版本逐段比对：
+接入方加载 OFPD 容器时, 建议将容器头部版本按完整语义化版本 (`major.minor.patch`) 拆分并与自身目标版本逐段比对：
 
-- 拒绝非完整三段语义化版本（例如缺少修订号的 `1.1`）
+- 拒绝非完整三段语义化版本(例如缺少修订号的 `1.1`)
 - 要求主版本一致：`container.major == target.major`
 - 要求次版本不低于目标：`container.minor >= target.minor`
 - 次版本相同时, 要求修订版本不低于目标：`container.patch >= target.patch`
@@ -96,7 +96,7 @@ Linux / macOS：
 
 ```
 cmd/ofpd-parser     命令行入口与提取编排
-internal/build      OFPD 容器组装（静态表、文本、场景资产、版本元数据）
+internal/build      OFPD 容器组装(静态表、文本、场景资产、版本元数据)
 pkg/protocoldata    OFPD 容器编解码、只读审阅与语义化版本校验
 pkg/unityfs         YooAsset 清单与 UnityFS TextAsset 读取
 pkg/il2cppproto     从 IL2CPP 元数据提取网络 FileDescriptorSet
