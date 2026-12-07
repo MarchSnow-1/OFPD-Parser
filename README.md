@@ -81,7 +81,7 @@ An OFPD container written by `-out` holds five sections:
 
 ## Recommended Consumer Version Compatibility Check
 
-`OFPD-Parser` shares its own release version directly with the OFPD container format version it emits (currently `1.2.0`), and records the format version, parser version, and source client asset version in the container header
+`OFPD-Parser` shares its own release version directly with the OFPD container format version it emits (currently `1.3.0`), and records the format version, parser version, and source client asset version in the container header
 
 Consumers loading an OFPD container are recommended to validate the full semantic version (`major.minor.patch`) component by component against their own build target:
 

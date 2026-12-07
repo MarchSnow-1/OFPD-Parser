@@ -32,7 +32,7 @@ var protocolTables = []string{
 	"ActivityQuest", "ActivityRegular", "ActivitySign", "ActivityTurntable", "ArchaeologyAchieve",
 	"Area", "Armor", "BattlePass", "BlessingTree", "BossRush", "Challenge", "Character", "CollectionItem",
 	"Cooking", "DailyTask", "Dungeon", "DyeStuff", "Explore", "Expression", "Fashion", "Fishing", "Flag",
-	"Gacha", "Gather", "GiftBag", "GlobalConfig", "Handicraft", "Head", "Inscription", "Item",
+	"Gacha", "Gather", "GiftBag", "GlobalBuff", "GlobalConfig", "Handicraft", "Head", "Inscription", "Item",
 	"Level", "LifeGather", "Make", "MoonStone", "Pendant", "Pet", "PlayerUnlock", "Poster",
 	"Quest", "QuickObtaining", "Reward", "Riddle", "Scene", "Shop", "Spell", "Spin", "Story",
 	"TeamGameplay", "Treasure", "TreasureBox", "Umbrella", "Weapon", "Weather",
